@@ -190,3 +190,14 @@ for source in java.rglob("*.java"):
         source.write_text(data)
         changed += 1
 print(f"Correctness-first pipeline policy: {changed} launcher files changed; missing shader modules still require separate repair.")
+
+
+# OoT: resolve more missing shader requests per runtime build, retaining the
+# upstream worker/memory/thermal limits and separate verification batches.
+p = root / "android/app/src/ondevice/java/dev/nxnative/android/LayerService.java"
+replace(p, 'if (keptDir != null) { argv.add("--kept");', '''if ("0400486024DEC000".equalsIgnoreCase(game) && !verify) {
+            argv.add("--batch");
+            argv.add("384");
+        }
+        if (keptDir != null) { argv.add("--kept");''')
+print("OoT runtime shader batch increased to 384; other titles unchanged.")
