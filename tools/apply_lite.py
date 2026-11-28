@@ -223,3 +223,21 @@ first = [line for key in priority for line in body if line.split("\t")[0] == key
 assert len(first) == 2, "OoT boot shader keys missing from upstream starter list"
 p.write_text("\n".join(head + first + [line for line in body if line not in first]) + "\n")
 print("Prioritized OoT missing boot shader pair in seed and runtime compilation.")
+
+
+# QoL: Android AlertDialog cannot reliably show both message and list.
+# Keep the actionable shader choices visible instead of the message-only dialog.
+p = java / "GameSettings.java"
+replace(p, 'new PadFocus.Builder(a).setTitle(Tx.s(R.string.game_shaders)).setMessage(on ? Tx.s(R.string.game_shaders_the_game_lacks_are) : Tx.s(R.string.game_off_a_game_without_a))', '''new PadFocus.Builder(a).setTitle("Shader tools · " + (on ? "Runtime enabled" : "Runtime disabled"))''')
+replace(p, 'items.add(Tx.s(R.string.game_import_a_library));', '''items.add(Tx.s(R.string.game_import_a_library));
+        items.add("Copy shader diagnostics");''')
+replace(p, 'else PackUi.importLibraryPick(a, g, again);', '''else if (w == items.size() - 1) {
+                        File layer = new File(new File(g.packDir, "shaders"), LayerDir.NAME);
+                        String report = "Title: " + g.titleId + "\\nPack: " + g.packDir
+                            + "\\nShader chain: " + BuildConfig.NX_DMSH_VK_CHAIN
+                            + "\\nRuntime shaders: " + LayerPending.built(layer, BuildConfig.NX_DMSH_VK_CHAIN)
+                            + "\\nLibrary problem: " + Pack.libraryProblem(new File(g.packDir), g.titleId);
+                        android.content.ClipboardManager clipboard = a.getSystemService(android.content.ClipboardManager.class);
+                        if (clipboard != null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Shader diagnostics", report));
+                    } else PackUi.importLibraryPick(a, g, again);''')
+print("Exposed shader actions and copyable diagnostics.")
