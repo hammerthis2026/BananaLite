@@ -201,3 +201,25 @@ replace(p, 'if (keptDir != null) { argv.add("--kept");', '''if ("0400486024DEC00
         }
         if (keptDir != null) { argv.add("--kept");''')
 print("OoT runtime shader batch increased to 384; other titles unchanged.")
+
+
+# OoT black-screen recovery: prioritize the exact missing boot program
+# reported by the device, including its paired stages via upstream pick().
+p = root / "dm/gfx/tools/shader_layer.py"
+replace(p, "    keys = pick(reqs, pairs, built, version, a.batch)", '''    if game.id.upper() == "0400486024DEC000" and not a.verify:
+        priority = ("a5b1bd74e47458d7", "29e3c9dd92b8a571")
+        reqs = {k: reqs[k] for k in dict.fromkeys((*priority, *reqs)) if k in reqs}
+        for k in priority:
+            if k in reqs:
+                print(f"OoT boot shader {k}: {built.get(k, ('pending',))[0]}")
+    keys = pick(reqs, pairs, built, version, a.batch)''')
+# Also prioritize these keys in the first-start seed list.
+p = root / "dm/games/0400486024DEC000/shader_first.tsv"
+lines = p.read_text().splitlines()
+priority = ("a5b1bd74e47458d7", "29e3c9dd92b8a571")
+head = [line for line in lines if line.startswith("#")]
+body = [line for line in lines if not line.startswith("#")]
+first = [line for key in priority for line in body if line.split("\t")[0] == key]
+assert len(first) == 2, "OoT boot shader keys missing from upstream starter list"
+p.write_text("\n".join(head + first + [line for line in body if line not in first]) + "\n")
+print("Prioritized OoT missing boot shader pair in seed and runtime compilation.")
